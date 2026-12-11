@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import worker from '../worker/ai-proxy.js';
+const env = { ANTHROPIC_API_KEY: 'k', ACCESS_TOKEN: 'tok', ALLOWED_ORIGIN: 'https://me.github.io' };
+let sent;
+globalThis.fetch = async (url, opts) => { sent = JSON.parse(opts.body); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Here: {"items":[{"name":"Nasi lemak","portion":"1 plate","kcal":650,"protein":20,"carbs":70,"fat":30,"confidence":"medium"}],"notes":"approx"}' }] })); };
+const req = (path, body, headers = {}) => new Request('https://w.dev' + path, { method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined, headers: { Origin: 'https://me.github.io', Authorization: 'Bearer tok', ...headers } });
+let r = await worker.fetch(req('/health'), env); assert.equal(r.status, 200);
+r = await worker.fetch(req('/health', null, { Authorization: 'Bearer nope' }), env); assert.equal(r.status, 401);
+r = await worker.fetch(req('/health', null, { Origin: 'https://evil.com' }), env); assert.equal(r.status, 403);
+r = await worker.fetch(req('/estimate', { type: 'photo', image: 'AAAA', mediaType: 'image/jpeg' }), env);
+const j = await r.json(); assert.equal(j.items[0].kcal, 650); assert.equal(sent.messages[0].content[0].type, 'image');
+assert.equal(r.headers.get('Access-Control-Allow-Origin'), 'https://me.github.io');
+r = await worker.fetch(req('/estimate', { type: 'text', text: '1 roti canai' }), env); assert.equal((await r.json()).items.length, 1);
+console.log('worker tests passed');

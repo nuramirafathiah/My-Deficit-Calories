@@ -1,0 +1,8 @@
+name = "my-balance-ai"
+main = "ai-proxy.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Set this to the address where you host My Balance (no trailing slash)
+ALLOWED_ORIGIN = "https://YOUR-USERNAME.github.io"
+# MODEL = "claude-haiku-5-5"
